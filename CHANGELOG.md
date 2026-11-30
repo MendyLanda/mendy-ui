@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0](https://github.com/MendyLanda/mendy-ui/compare/v0.5.0...v0.6.0) (2026-11-30)
+
+
+### Features
+
+* replace Checkbox through MendyUIProvider components ([#10](https://github.com/MendyLanda/mendy-ui/issues/10)) ([fc482dc](https://github.com/MendyLanda/mendy-ui/commit/fc482dc8cce24ecb8526bda01f39e5ab249bc03e))
+* **table:** render TableActionBar in place and style its parts with className and classNames ([#11](https://github.com/MendyLanda/mendy-ui/issues/11)) ([fc482dc](https://github.com/MendyLanda/mendy-ui/commit/fc482dc8cce24ecb8526bda01f39e5ab249bc03e))
+
+
+### Fixes
+
+* **table:** keep a sorted column's title aligned with its cells ([#12](https://github.com/MendyLanda/mendy-ui/issues/12)) ([fc482dc](https://github.com/MendyLanda/mendy-ui/commit/fc482dc8cce24ecb8526bda01f39e5ab249bc03e))
+* **table:** show a dash in the header checkbox for a partial selection ([#10](https://github.com/MendyLanda/mendy-ui/issues/10)) ([fc482dc](https://github.com/MendyLanda/mendy-ui/commit/fc482dc8cce24ecb8526bda01f39e5ab249bc03e))
+* **table:** use one font size for the TableActionBar count and Clear ([#11](https://github.com/MendyLanda/mendy-ui/issues/11)) ([fc482dc](https://github.com/MendyLanda/mendy-ui/commit/fc482dc8cce24ecb8526bda01f39e5ab249bc03e))
+
 ## [0.5.0](https://github.com/MendyLanda/mendy-ui/compare/v0.4.2...v0.5.0) (2026-10-04)
 
 

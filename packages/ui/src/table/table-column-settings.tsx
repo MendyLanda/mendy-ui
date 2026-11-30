@@ -11,7 +11,7 @@ import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import { GripVertical, Pin, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useMendyUI } from "../customization.js";
 import { Button } from "../primitives/button.js";
-import { Checkbox } from "../primitives/checkbox.js";
+import { Checkbox } from "../customization.js";
 import { Popover, PopoverContent, PopoverTrigger } from "../primitives/popover.js";
 import { cn } from "../utils.js";
 import { applyTablePreferences } from "./use-data-table.js";

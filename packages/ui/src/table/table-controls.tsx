@@ -8,7 +8,8 @@ import type { SavedTableView } from "./state.js";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../primitives/button.js";
-import { Checkbox } from "../primitives/checkbox.js";
+import { cn } from "../utils.js";
+import { Checkbox } from "../customization.js";
 import { Input } from "../primitives/input.js";
 import {
   DropdownMenu,
@@ -111,29 +112,56 @@ export function selectionColumn<T extends object>(): TableColumn<T> {
     ),
   };
 }
+export type TableActionBarPart = "root" | "count" | "clear";
+export type TableActionBarClassNames = Partial<Record<TableActionBarPart, string>>;
+/** Selected-row actions. The count, Clear, and plain-text children share one font size. */
 export function TableActionBar({
   count,
   children,
   onClear,
+  placement = "floating",
+  className,
+  classNames,
 }: {
   count: number;
-  children: ReactNode;
+  children?: ReactNode;
   onClear: () => void;
+  /** `floating` sticks to the bottom of the table; `inline` renders in place, such as instead of a toolbar. */
+  placement?: "floating" | "inline";
+  /** Classes for the bar. Set a text size here to resize the count and Clear together. */
+  className?: string;
+  classNames?: TableActionBarClassNames;
 }) {
   const { t, direction, code, configured } = useMendyLocale();
   if (!count) return null;
   return (
     <div
       data-mendy-ui=""
+      data-slot="table-action-bar"
+      data-placement={placement}
       dir={configured ? direction : undefined}
       lang={code}
       role="region"
       aria-label={t("selectedActions")}
-      className="sticky bottom-2 z-30 mx-auto flex w-fit max-w-full flex-wrap items-center gap-3 rounded-md border bg-background px-3 py-2 shadow-md"
+      className={cn(
+        "flex max-w-full flex-wrap items-center gap-3 text-sm",
+        placement === "floating" &&
+          "sticky bottom-2 z-30 mx-auto w-fit rounded-md border bg-background px-3 py-2 shadow-md",
+        classNames?.root,
+        className,
+      )}
     >
-      <span className="text-sm">{t("selectedCount", { count })}</span>
+      <span data-slot="table-action-bar-count" className={classNames?.count}>
+        {t("selectedCount", { count })}
+      </span>
       {children}
-      <Button variant="ghost" size="sm" onClick={onClear}>
+      <Button
+        variant="ghost"
+        size="sm"
+        data-slot="table-action-bar-clear"
+        className={cn("text-[length:inherit]", classNames?.clear)}
+        onClick={onClear}
+      >
         {t("clearSelection")}
       </Button>
     </div>

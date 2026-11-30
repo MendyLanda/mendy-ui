@@ -103,13 +103,13 @@ See [data and queries](/docs/table/data) for controlled query integration. State
 
 ## Composed controls
 
-| Component                | Required props                 | Other props / behavior                                                 |
-| ------------------------ | ------------------------------ | ---------------------------------------------------------------------- |
-| `TableFilters`           | `filters`                      | Filter bar presentation props; use the same controller on `TableView`. |
-| `TableColumnSettings`    | `table`                        | Visibility, reordering, pinning, and reset controls.                   |
-| `TablePagination`        | `table`                        | `loading` disables controls during requests.                           |
-| `TableActionBar`         | `count`, `onClear`, `children` | Renders only when count is nonzero.                                    |
-| `selectionColumn<Row>()` | None                           | Dedicated checkbox column when inline controls are unsuitable.         |
+| Component                | Required props     | Other props / behavior                                                                  |
+| ------------------------ | ------------------ | --------------------------------------------------------------------------------------- |
+| `TableFilters`           | `filters`          | Filter bar presentation props; use the same controller on `TableView`.                  |
+| `TableColumnSettings`    | `table`            | Visibility, reordering, pinning, and reset controls.                                    |
+| `TablePagination`        | `table`            | `loading` disables controls during requests.                                            |
+| `TableActionBar`         | `count`, `onClear` | `children`, `placement`, `className`, `classNames`; renders only when count is nonzero. |
+| `selectionColumn<Row>()` | None               | Dedicated checkbox column when inline controls are unsuitable.                          |
 
 These components share the same table or filter controller; creating a second controller would create separate state.
 

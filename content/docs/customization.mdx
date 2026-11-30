@@ -91,7 +91,7 @@ While selected option labels are unresolved, chips show a skeleton, including fi
 
 ## Replace a control
 
-Use a provider when an application has its own input, button, label, textarea, or calendar:
+Use a provider when an application has its own input, button, label, textarea, calendar, or checkbox:
 
 ```tsx
 import type { MendyUIComponents } from "@mendylanda/ui/filters";
@@ -105,7 +105,7 @@ const components = { Input } satisfies Partial<MendyUIComponents>;
 </MendyUIProvider>;
 ```
 
-Define replacements outside render. Forward the supplied ref, className, attributes, and event handlers to the actual control. Button replacements also need to honor `asChild`, `variant`, and `size`. Calendar replacements use the exported Calendar props. A replacement that drops these contracts can break focus or selection behavior.
+Define replacements outside render. Forward the supplied ref, className, attributes, and event handlers to the actual control. Button replacements also need to honor `asChild`, `variant`, and `size`. Calendar replacements use the exported Calendar props. Checkbox replacements are used by the table's selection and column settings, and need to render `checked="indeterminate"` differently from a checked box. A replacement that drops these contracts can break focus or selection behavior.
 
 Default controls are exported from `@mendylanda/ui/primitives`, or individually from paths such as `@mendylanda/ui/primitives/button`. You can wrap one of these defaults in your replacement without recursively invoking the provider replacement.
 

@@ -13,6 +13,7 @@ import { TableDefaultsFixture, type TableDefaultsMode } from "../table-defaults/
 import { TableFillLayoutFixture } from "../table-fill-layout/fixture";
 import { UrlRouterFixture } from "../table-consumer/url-router";
 import { TableIssuesFixture } from "../table-consumer/issues";
+import { TableReportedIssuesFixture } from "../table-consumer/reported";
 import { TableConsumerFixture } from "../table-consumer/fixture";
 type Item = { id: string; title: string; amount: number };
 const allRows = Array.from({ length: 10000 }, (_, i) => ({
@@ -111,6 +112,8 @@ createRoot(document.getElementById("root")!).render(
       new URLSearchParams(location.search).has("issues") ? (
         new URLSearchParams(location.search).has("router") ? (
           <UrlRouterFixture />
+        ) : new URLSearchParams(location.search).has("reported") ? (
+          <TableReportedIssuesFixture />
         ) : (
           <TableIssuesFixture />
         )

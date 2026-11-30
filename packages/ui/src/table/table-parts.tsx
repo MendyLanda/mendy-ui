@@ -9,7 +9,7 @@ import { Fragment, memo, useMemo } from "react";
 import { constructCell, flexRender } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Button } from "../primitives/button.js";
-import { Checkbox } from "../primitives/checkbox.js";
+import { Checkbox } from "../customization.js";
 import { cn } from "../utils.js";
 import { rowSelectionLabel } from "./row-selection-label.js";
 import { interactiveSelector } from "./clipboard.js";
@@ -413,7 +413,7 @@ function TableHeaderContent<T extends object>({
     <Button
       variant="ghost"
       size="sm"
-      className="h-8 max-w-full justify-start gap-1 px-0 font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+      className="h-8 max-w-full justify-start gap-1 px-0 font-medium has-[>svg]:px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
       onClick={column.getToggleSortingHandler()}
       title={title}
     >

@@ -11,6 +11,7 @@ import { Input as DefaultInput } from "./primitives/input.js";
 import { Textarea as DefaultTextarea } from "./primitives/textarea.js";
 import { Label as DefaultLabel } from "./primitives/label.js";
 import { Calendar as DefaultCalendar } from "./primitives/calendar.js";
+import { Checkbox as DefaultCheckbox } from "./primitives/checkbox.js";
 
 export interface MendyUIComponents {
   Button: ComponentType<ComponentProps<typeof DefaultButton>>;
@@ -18,6 +19,7 @@ export interface MendyUIComponents {
   Textarea: ComponentType<ComponentProps<typeof DefaultTextarea>>;
   Label: ComponentType<ComponentProps<typeof DefaultLabel>>;
   Calendar: ComponentType<ComponentProps<typeof DefaultCalendar>>;
+  Checkbox: ComponentType<ComponentProps<typeof DefaultCheckbox>>;
 }
 export type FilterPart =
   | "root"
@@ -124,4 +126,8 @@ export function Label(props: ComponentProps<typeof DefaultLabel>) {
 export function Calendar(props: ComponentProps<typeof DefaultCalendar>) {
   const Control = useMendyUI().components?.Calendar ?? DefaultCalendar;
   return <Control {...props} />;
+}
+export function Checkbox(props: ComponentProps<typeof DefaultCheckbox>) {
+  const Control = useMendyUI().components?.Checkbox ?? DefaultCheckbox;
+  return <Control data-mendy-ui="" {...props} />;
 }

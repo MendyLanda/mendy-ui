@@ -66,7 +66,18 @@ export function TableConsumerFixture() {
       <main style={{ padding: 12 }}>
         <style>{`@font-face { font-family: Heebo; src: url(${new URL("./heebo.ttf", import.meta.url).href}); font-weight: 500; }`}</style>
         <button onClick={() => setLong(!long)}>Toggle long heading</button>
-        {!params.has("toolbar") && <FilterBar filters={filters} />}
+        {!params.has("toolbar") &&
+          (params.has("edge") ? (
+            // Like a page header's end: the search sits against the inline-end edge.
+            <div
+              dir={params.get("dir") === "ltr" ? "ltr" : "rtl"}
+              style={{ display: "flex", justifyContent: "flex-end" }}
+            >
+              <FilterBar filters={filters} />
+            </div>
+          ) : (
+            <FilterBar filters={filters} />
+          ))}
         <div style={{ height: params.has("below") ? "110vh" : 12 }} />
         <div style={{ width: params.has("wide") ? "100%" : 560, maxWidth: "100%" }}>
           <DataTable

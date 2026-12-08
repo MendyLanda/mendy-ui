@@ -1,4 +1,4 @@
-import type { FilterValues } from "@mendylanda/ui/filters";
+import type { FilterEditorSide, FilterRootProps, FilterValues } from "@mendylanda/ui/filters";
 import { bindFilters, defineFilters, filter, remoteOptions } from "@mendylanda/ui/filters";
 const definitions = defineFilters({
   status: filter.select({
@@ -75,3 +75,11 @@ filter.options({
     return selected ? person.team : person.name;
   },
 });
+
+// Editor sides are logical, relative to the list, and also apply to FilterBar.
+const editorSide: FilterEditorSide = "start";
+const sideProps: Pick<FilterRootProps, "editorSide"> = { editorSide };
+// @ts-expect-error physical sides are not accepted; use "start" or "end"
+const physicalSide: Pick<FilterRootProps, "editorSide"> = { editorSide: "left" };
+void sideProps;
+void physicalSide;

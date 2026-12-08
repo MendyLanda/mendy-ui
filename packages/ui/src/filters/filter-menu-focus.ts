@@ -99,10 +99,15 @@ export function handleMenuTab(
 }
 
 /** Return from editor controls without consuming text, grid, or tree navigation keys. */
-export function handleMenuReturn(event: KeyboardEvent<HTMLDivElement>, back: () => void) {
+export function handleMenuReturn(
+  event: KeyboardEvent<HTMLDivElement>,
+  back: () => void,
+  editorSide: "start" | "end" = "end",
+) {
   const target = event.target;
   const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-  if (event.key !== (rtl ? "ArrowRight" : "ArrowLeft")) return;
+  // The arrow pointing back toward the list returns to it.
+  if (event.key !== (rtl === (editorSide === "end") ? "ArrowRight" : "ArrowLeft")) return;
   if (!(target instanceof HTMLElement) || target.isContentEditable) return;
   if (
     target.closest(

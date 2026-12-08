@@ -2,7 +2,15 @@
 import { useMendyLocale } from "../locale-context.js";
 
 import type { PointerEvent, ReactNode, RefObject } from "react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Button, Input } from "../customization.js";
 import type { CollectionHandle } from "./filter-collection.js";
@@ -19,8 +27,10 @@ import {
 import {
   useMenuPlacement,
   useEditorOffset,
+  useEditorSide,
   useAnchoredPointerEvents,
 } from "./use-menu-placement.js";
+import type { FilterEditorSide } from "./use-menu-placement.js";
 import { useMenuPointer } from "./use-menu-pointer.js";
 import { cn } from "../utils.js";
 
@@ -42,7 +52,9 @@ interface FilterMenuPanelProps {
   onClose(): void;
   anchor?: RefObject<HTMLDivElement | null>;
   trigger: RefObject<HTMLElement | null>;
+  editorSide?: FilterEditorSide;
 }
+const collisionPadding = 16;
 const desktopQuery = "(min-width: 640px)";
 function subscribeViewport(listener: () => void) {
   const media = window.matchMedia(desktopQuery);
@@ -72,6 +84,7 @@ export function FilterMenuPanel({
   onClose,
   anchor,
   trigger,
+  editorSide = "auto",
 }: FilterMenuPanelProps) {
   const { classNames, menuLayout } = useMendyUI();
   const { t } = useMendyLocale();
@@ -81,10 +94,28 @@ export function FilterMenuPanel({
   const editor = useRef<HTMLDivElement>(null);
   const rows = useRef(new Map<string, HTMLButtonElement>());
   const pendingEditorFocus = useRef(false);
-  const { alignOffset, side, anchorStyle } = useMenuPlacement(anchor, trigger, desktop);
+  const { alignOffset, side: menuSide, anchorStyle } = useMenuPlacement(anchor, trigger, desktop);
   const panelId = useId();
   const detached = desktop && menuLayout !== "connected";
-  const setContent = useAnchoredPointerEvents(content, detached);
+  const anchorPointerEvents = useAnchoredPointerEvents(content, detached);
+  const [contentNode, setContentNode] = useState<HTMLDivElement | null>(null);
+  const setContent = useCallback(
+    (node: HTMLDivElement | null) => {
+      anchorPointerEvents(node);
+      setContentNode(node);
+    },
+    [anchorPointerEvents],
+  );
+  const { side: anchoredSide, style: editorSideStyle } = useEditorSide({
+    preference: editorSide,
+    detached,
+    content: contentNode,
+    anchor,
+    trigger,
+    collisionPadding,
+  });
+  // Phones show one panel and the connected layout always attaches at inline-end.
+  const side = detached ? anchoredSide : "end";
   const editorPanel = useRef<HTMLDivElement>(null);
   const editorPlacement = useEditorOffset({
     detached,
@@ -92,6 +123,7 @@ export function FilterMenuPanel({
     content,
     rows,
     selectedId: selected?.id,
+    side,
   });
   const initialSelection = useRef(selected?.id);
   const lastSelection = useRef(selected?.id);
@@ -151,16 +183,17 @@ export function FilterMenuPanel({
       ref={setContent}
       data-mendy-ui=""
       data-slot="filter-menu-panel"
+      data-editor-side={desktop ? side : undefined}
       role="dialog"
       aria-label={t("filters")}
       aria-labelledby={undefined}
       aria-orientation={undefined}
       align={desktop ? "start" : "end"}
       alignOffset={alignOffset}
-      side={side}
-      style={anchorStyle}
+      side={menuSide}
+      style={detached ? { ...anchorStyle, ...editorSideStyle } : anchorStyle}
       sideOffset={7}
-      collisionPadding={16}
+      collisionPadding={collisionPadding}
       onEscapeKeyDown={(event) => {
         if (selected && !desktop) {
           event.preventDefault();
@@ -188,28 +221,37 @@ export function FilterMenuPanel({
         });
       }}
       onKeyDown={(event) =>
-        handleMenuReturn(event, () => {
-          if (desktop) rows.current.get(selected?.id ?? "")?.focus();
-          else back();
-        })
+        handleMenuReturn(
+          event,
+          () => {
+            if (desktop) rows.current.get(selected?.id ?? "")?.focus();
+            else back();
+          },
+          side,
+        )
       }
       className={cn(
         "[--filter-menu-height:min(var(--mendy-filter-menu-max-height,44rem),var(--radix-dropdown-menu-content-available-height,44rem))] max-h-(--filter-menu-height) max-w-[calc(100vw-2rem)] overflow-hidden p-0 shadow-md animate-none! [&_*]:transition-none!",
-        "[--filter-list-width:var(--mendy-filter-list-width,var(--mendy-filter-anchor-width,13rem))]",
-        sideBySide
-          ? "w-[var(--mendy-filter-menu-width,calc(var(--filter-list-width)_+_var(--mendy-filter-editor-width,19rem)))]"
-          : "w-[var(--mendy-filter-list-width,var(--mendy-filter-anchor-width,18.75rem))]",
-        detached && "pointer-events-none overflow-visible border-0 bg-transparent shadow-none",
+        detached
+          ? // The list is the positioned element. Editors sit outside it, so Radix
+            // never moves the list to make room for one.
+            "[--filter-list-width:var(--mendy-filter-list-width,var(--mendy-filter-anchor-width,18.75rem))] [--filter-editor-width:calc(var(--mendy-filter-menu-width,calc(var(--filter-list-width)_+_var(--mendy-filter-editor-width,19rem)))_-_var(--filter-list-width))] w-(--filter-list-width) pointer-events-none overflow-visible border-0 bg-transparent shadow-none"
+          : cn(
+              "[--filter-list-width:var(--mendy-filter-list-width,var(--mendy-filter-anchor-width,13rem))]",
+              sideBySide
+                ? "w-[var(--mendy-filter-menu-width,calc(var(--filter-list-width)_+_var(--mendy-filter-editor-width,19rem)))]"
+                : "w-[var(--mendy-filter-list-width,var(--mendy-filter-anchor-width,18.75rem))]",
+            ),
         classNames?.menu,
       )}
     >
       <div
         className={cn(
           "max-h-[calc(var(--filter-menu-height)-2px)]",
-          sideBySide
+          sideBySide && !detached
             ? "grid grid-rows-[minmax(0,1fr)] grid-cols-[min(var(--filter-list-width),calc(100%_-_min(var(--mendy-filter-editor-width,19rem),50%)))_minmax(0,1fr)]"
             : "flex flex-col",
-          detached && cn("relative drop-shadow-md", selected && "items-start"),
+          detached && "relative drop-shadow-md",
         )}
       >
         {showList && (
@@ -220,6 +262,7 @@ export function FilterMenuPanel({
             panelId={panelId}
             desktop={desktop}
             detached={detached}
+            editorSide={side}
             rows={rows}
             choose={choose}
             keyboardNavigation={keyboardNavigation}
@@ -249,9 +292,15 @@ export function FilterMenuPanel({
             className={cn(
               "flex min-h-0 min-w-0 max-h-[calc(var(--filter-menu-height)-2px)] flex-col",
               detached &&
-                "absolute col-start-2 inset-x-0 top-0 pointer-events-auto -ms-px overflow-hidden rounded-md border bg-popover text-popover-foreground",
-              detached && editorPlacement.joinTop && "rounded-ss-none",
-              detached && editorPlacement.joinBottom && "rounded-es-none",
+                "absolute top-0 w-[calc(min(var(--filter-editor-width),max(var(--filter-editor-room,100vw),min(var(--filter-editor-width),12rem)))_+_1px)] pointer-events-auto overflow-hidden rounded-md border bg-popover text-popover-foreground",
+              detached && (side === "end" ? "start-full -ms-px" : "end-full -me-px"),
+              // Square only the corners that meet the list's straight edge.
+              detached &&
+                editorPlacement.joinTop &&
+                (side === "end" ? "rounded-ss-none" : "rounded-se-none"),
+              detached &&
+                editorPlacement.joinBottom &&
+                (side === "end" ? "rounded-es-none" : "rounded-ee-none"),
             )}
           >
             <EditorHeading
@@ -387,6 +436,7 @@ interface FilterMenuListProps {
   panelId: string;
   desktop: boolean;
   detached: boolean;
+  editorSide: "start" | "end";
   rows: RefObject<Map<string, HTMLButtonElement>>;
   choose(id: string, enter?: boolean): void;
   keyboardNavigation: boolean;
@@ -400,6 +450,7 @@ function FilterMenuList({
   panelId,
   desktop,
   detached,
+  editorSide,
   rows,
   choose,
   keyboardNavigation,
@@ -500,7 +551,9 @@ function FilterMenuList({
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
               const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-              if ([rtl ? "ArrowLeft" : "ArrowRight", "Enter", " "].includes(event.key)) {
+              // The arrow pointing toward the editor enters it.
+              const enter = rtl === (editorSide === "end") ? "ArrowLeft" : "ArrowRight";
+              if ([enter, "Enter", " "].includes(event.key)) {
                 event.preventDefault();
                 event.stopPropagation();
                 choose(section.id, true);
@@ -523,7 +576,10 @@ function FilterMenuList({
             )}
             <ChevronRight
               aria-hidden="true"
-              className="size-3.5 shrink-0 opacity-50 rtl:rotate-180"
+              className={cn(
+                "size-3.5 shrink-0 opacity-50",
+                editorSide === "end" ? "rtl:rotate-180" : "ltr:rotate-180",
+              )}
             />
           </Button>
         )}

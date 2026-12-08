@@ -48,6 +48,7 @@ import { FilterOptionCache, useFilterOptions } from "./use-filter-options.js";
 import { classifyPaste, resolvePasteAmbiguity } from "./filter-state.js";
 import { cn } from "../utils.js";
 import { FilterMenuPanel } from "./filter-menu-panel.js";
+import type { FilterEditorSide } from "./use-menu-placement.js";
 
 import type { DraftCache } from "./use-value-draft.js";
 import { FilterDraftCache, useValueDraft } from "./use-value-draft.js";
@@ -69,6 +70,7 @@ interface RootContext {
   closeMenuOnApply: boolean;
   suggestions: "when-empty" | "always" | "never";
   groups: FilterMenuGroup[];
+  editorSide: FilterEditorSide;
   disabled: boolean;
   trigger: React.RefObject<HTMLElement | null>;
   editingField: React.MutableRefObject<string | null>;
@@ -105,10 +107,18 @@ export interface FilterRootProps {
   closeMenuOnApply?: boolean;
   suggestions?: "when-empty" | "always" | "never";
   groups?: FilterMenuGroup[];
+  /**
+   * Desktop side of the anchored menu's editor, relative to the list: `"end"` is
+   * right in LTR and left in RTL. `"auto"` uses the end when the editor fits there,
+   * otherwise the start, decided once each time the menu opens. The list never
+   * moves when an editor opens. Phones and the connected layout ignore this.
+   */
+  editorSide?: FilterEditorSide;
   disabled?: boolean;
   className?: string;
   children: ReactNode;
 }
+export type { FilterEditorSide };
 export function FilterRoot({ classNames, ...props }: FilterRootProps) {
   return (
     <MendyUIProvider classNames={classNames}>
@@ -123,6 +133,7 @@ function FilterRootContent({
   suggestions = "always",
   closeMenuOnApply = false,
   groups = defaultGroups,
+  editorSide = "auto",
   disabled: disabledProp = false,
   className,
   children,
@@ -155,6 +166,7 @@ function FilterRootContent({
       suggestions,
       closeMenuOnApply,
       groups,
+      editorSide,
       disabled,
       trigger,
       editingField,
@@ -168,6 +180,7 @@ function FilterRootContent({
       suggestions,
       closeMenuOnApply,
       groups,
+      editorSide,
       disabled,
       ambiguous,
       direction,
@@ -400,7 +413,7 @@ const fieldIcons = {
   custom: SlidersHorizontal,
 };
 function FilterMenuContent({ anchor }: { anchor?: React.RefObject<HTMLDivElement | null> }) {
-  const { filters, groups, disabled, trigger } = useRoot();
+  const { filters, groups, disabled, trigger, editorSide } = useRoot();
   const { t, code } = useMendyLocale();
   const [clearEpoch, setClearEpoch] = useState(0);
   const [drafts] = useState<DraftCache>(() => new Map());
@@ -506,6 +519,7 @@ function FilterMenuContent({ anchor }: { anchor?: React.RefObject<HTMLDivElement
         onClose={() => filters.setMenuOpen(false)}
         anchor={anchor}
         trigger={trigger}
+        editorSide={editorSide}
       />
     </FilterDraftCache.Provider>
   );

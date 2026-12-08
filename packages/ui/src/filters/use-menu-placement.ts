@@ -61,6 +61,77 @@ export function useMenuPlacement(
   return { alignOffset, side, anchorStyle };
 }
 
+/** Logical side of the desktop editor relative to the filter list. */
+export type FilterEditorSide = "auto" | "end" | "start";
+
+/**
+ * Choose the anchored editor's side once per open. The list stays the positioned
+ * element and the editor sits outside it, so the list never shifts beneath the pointer.
+ */
+export function useEditorSide({
+  preference,
+  detached,
+  content,
+  anchor,
+  trigger,
+  collisionPadding,
+}: {
+  preference: FilterEditorSide;
+  detached: boolean;
+  content: HTMLDivElement | null;
+  anchor: RefObject<HTMLDivElement | null> | undefined;
+  trigger: RefObject<HTMLElement | null>;
+  collisionPadding: number;
+}) {
+  const [decision, setDecision] = useState<{
+    preference: FilterEditorSide;
+    side: "start" | "end";
+    room: number;
+  } | null>(null);
+  useLayoutEffect(() => {
+    if (!detached || !content || decision?.preference === preference) return;
+    const reference = (anchor?.current ?? trigger.current)?.getBoundingClientRect();
+    if (!reference) return;
+    const rtl = getComputedStyle(trigger.current ?? content).direction === "rtl";
+    const viewport = window.visualViewport;
+    const viewportLeft = (viewport?.offsetLeft ?? 0) + collisionPadding;
+    const viewportRight =
+      (viewport?.offsetLeft ?? 0) + (viewport?.width ?? window.innerWidth) - collisionPadding;
+    // The content is exactly the list's width in this layout. Radix aligns its
+    // inline-start to the anchor and shifts it only to stay inside the viewport.
+    const width = content.getBoundingClientRect().width;
+    const left = Math.max(
+      viewportLeft,
+      Math.min(rtl ? reference.right - width : reference.left, viewportRight - width),
+    );
+    const after = rtl ? left - viewportLeft : viewportRight - left - width;
+    const before = rtl ? viewportRight - left - width : left - viewportLeft;
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:absolute;visibility:hidden;height:0;width:var(--filter-editor-width)";
+    content.append(probe);
+    const editorWidth = probe.getBoundingClientRect().width;
+    probe.remove();
+    const side =
+      preference !== "auto"
+        ? preference
+        : after >= editorWidth
+          ? "end"
+          : before >= editorWidth
+            ? "start"
+            : after >= before
+              ? "end"
+              : "start";
+    setDecision({ preference, side, room: Math.floor(side === "end" ? after : before) });
+  }, [anchor, collisionPadding, content, decision, detached, preference, trigger]);
+
+  const side = decision?.side ?? (preference === "start" ? "start" : "end");
+  const style = decision
+    ? ({ "--filter-editor-room": `${Math.max(decision.room, 0)}px` } as CSSProperties)
+    : undefined;
+  return { side, style };
+}
+
 /** Follow the selected row while keeping the editor inside the viewport. */
 export function useEditorOffset({
   detached,
@@ -68,12 +139,14 @@ export function useEditorOffset({
   content,
   rows,
   selectedId,
+  side,
 }: {
   detached: boolean;
   editorPanel: RefObject<HTMLDivElement | null>;
   content: RefObject<HTMLDivElement | null>;
   rows: RefObject<Map<string, HTMLButtonElement>>;
   selectedId?: string;
+  side: "start" | "end";
 }) {
   const [placement, setPlacement] = useState({ offset: 0, joinTop: false, joinBottom: false });
   const measured = useRef({ id: selectedId, height: 0 });
@@ -114,12 +187,23 @@ export function useEditorOffset({
       const listBounds = list?.getBoundingClientRect();
       const listStyle = list ? getComputedStyle(list) : undefined;
       const radiusLimit = listBounds ? Math.min(listBounds.width, listBounds.height) / 2 : 0;
-      const topRadius = Math.min(parseFloat(listStyle?.borderStartEndRadius ?? "0"), radiusLimit);
-      const bottomRadius = Math.min(parseFloat(listStyle?.borderEndEndRadius ?? "0"), radiusLimit);
+      const topRadius = Math.min(
+        parseFloat(
+          (side === "end" ? listStyle?.borderStartEndRadius : listStyle?.borderStartStartRadius) ??
+            "0",
+        ),
+        radiusLimit,
+      );
+      const bottomRadius = Math.min(
+        parseFloat(
+          (side === "end" ? listStyle?.borderEndEndRadius : listStyle?.borderEndStartRadius) ?? "0",
+        ),
+        radiusLimit,
+      );
       const straightTop = (listBounds?.top ?? rootTop) + topRadius;
       const straightBottom = listBottom - bottomRadius;
-      // The editor's inline-start corners are square only against the straight
-      // part of the list's inline-end edge. Use actual height here: search can
+      // The editor's corners facing the list are square only against the straight
+      // part of the list's facing edge. Use actual height here: search can
       // shrink the editor while its anchored offset deliberately stays put.
       const top = rootTop + offset;
       const bottom = top + currentHeight;
@@ -144,7 +228,7 @@ export function useEditorOffset({
       observer.disconnect();
       root.removeEventListener("scroll", update, true);
     };
-  }, [detached, selectedId, editorPanel, content, rows]);
+  }, [detached, selectedId, editorPanel, content, rows, side]);
 
   return placement;
 }

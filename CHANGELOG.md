@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/MendyLanda/mendy-ui/compare/v0.6.0...v0.7.0) (2026-12-08)
+
+
+### Features
+
+* **filters:** keep the filter list in place when an editor opens ([#15](https://github.com/MendyLanda/mendy-ui/issues/15)) ([4ff4d81](https://github.com/MendyLanda/mendy-ui/commit/4ff4d819d0d5e591fdc6d7d7fcd56b706ddd2b5a))
+
 ## [0.6.0](https://github.com/MendyLanda/mendy-ui/compare/v0.5.0...v0.6.0) (2026-11-30)
 
 

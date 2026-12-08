@@ -104,11 +104,13 @@ test("content-fitting viewport grows with expanded details and stays capped", as
   await page.setViewportSize({ width: 900, height: 1000 });
   await page.goto("http://127.0.0.1:8795/?details&fit");
   const grid = page.getByRole("grid", { name: "Detailed records", exact: true });
-  const box = await grid.boundingBox();
-  expect(box!.height).toBeLessThan(450);
+  // Auto row heights settle a frame after the grid first renders; measure the settled size.
+  const height = async () => (await grid.boundingBox())!.height;
+  await expect.poll(height).toBeLessThan(450);
+  const settled = await height();
   await page.getByRole("button", { name: "Details record-0", exact: true }).click();
-  await expect.poll(async () => (await grid.boundingBox())!.height).toBeGreaterThan(box!.height);
-  expect((await grid.boundingBox())!.height).toBeLessThanOrEqual(650);
+  await expect.poll(height).toBeGreaterThan(settled);
+  expect(await height()).toBeLessThanOrEqual(650);
 });
 
 test("expanded details stay within a narrow viewport while columns scroll", async ({ page }) => {

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.1](https://github.com/MendyLanda/mendy-ui/compare/v0.7.0...v0.7.1) (2026-12-27)
+
+
+### Automation
+
+* give the mirror's tarball path a ./ so npm doesn't read it as a GitHub repo ([#20](https://github.com/MendyLanda/mendy-ui/issues/20)) ([d0d4718](https://github.com/MendyLanda/mendy-ui/commit/d0d4718a79050c73b7f45f783568586c7a3268b5))
+* handle the mirror's first run, before the package exists on GitHub Packages ([#19](https://github.com/MendyLanda/mendy-ui/issues/19)) ([e0e72bc](https://github.com/MendyLanda/mendy-ui/commit/e0e72bc79129bb0a6707c304cdc84b02781c5784))
+* mirror @mendylanda/ui to GitHub Packages ([#17](https://github.com/MendyLanda/mendy-ui/issues/17)) ([23e717d](https://github.com/MendyLanda/mendy-ui/commit/23e717da83e92737b62f23c0fd1e3234cf43898f))
+
 ## [0.7.0](https://github.com/MendyLanda/mendy-ui/compare/v0.6.0...v0.7.0) (2026-12-08)
 
 

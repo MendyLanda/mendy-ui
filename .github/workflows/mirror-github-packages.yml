@@ -38,7 +38,7 @@ jobs:
           for version in $(grep -vxF -f github-versions npm-versions || true); do
             echo "Copying $version"
             file=$(npm pack "$pkg@$version" --registry=$npmjs --pack-destination tarballs --silent)
-            npm publish "tarballs/$file" --registry=$github --tag mirror --ignore-scripts
+            npm publish "./tarballs/$file" --registry=$github --tag mirror --ignore-scripts
           done
           npm view "$pkg" dist-tags --json --registry=$npmjs | node -e 'for (const [t, v] of Object.entries(JSON.parse(require("fs").readFileSync(0)))) console.log(t, v)' |
             while read -r tag version; do npm dist-tag add "$pkg@$version" "$tag" --registry=$github; done

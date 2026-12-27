@@ -1,0 +1,43 @@
+name: Mirror to GitHub Packages
+# Private packages in the @mendylanda scope live on GitHub Packages, and an app's .npmrc sends the
+# whole scope there. So every version of @mendylanda/ui published to npm is copied there too, with
+# the same dist-tags. Each run copies whatever is missing, so a failed run heals on the next one.
+on:
+  workflow_run:
+    workflows: [Publish npm package]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: mirror-github-packages
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Copy missing versions and dist-tags
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          pkg=@mendylanda/ui
+          npmjs=https://registry.npmjs.org
+          github=https://npm.pkg.github.com
+          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > "$HOME/.npmrc"
+          npm view "$pkg" versions --json --registry=$npmjs | node -e 'for (const v of JSON.parse(require("fs").readFileSync(0))) console.log(v)' > npm-versions
+          (npm view "$pkg" versions --json --registry=$github 2>/dev/null || echo '[]') | node -e 'const v = JSON.parse(require("fs").readFileSync(0) || "[]"); for (const x of [].concat(v)) console.log(x)' > github-versions
+          mkdir -p tarballs
+          for version in $(grep -vxF -f github-versions npm-versions || true); do
+            echo "Copying $version"
+            file=$(npm pack "$pkg@$version" --registry=$npmjs --pack-destination tarballs --silent)
+            npm publish "tarballs/$file" --registry=$github --tag mirror --ignore-scripts
+          done
+          npm view "$pkg" dist-tags --json --registry=$npmjs | node -e 'for (const [t, v] of Object.entries(JSON.parse(require("fs").readFileSync(0)))) console.log(t, v)' |
+            while read -r tag version; do npm dist-tag add "$pkg@$version" "$tag" --registry=$github; done
+          npm dist-tag rm "$pkg" mirror --registry=$github 2>/dev/null || true

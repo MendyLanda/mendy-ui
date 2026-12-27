@@ -31,7 +31,9 @@ jobs:
           github=https://npm.pkg.github.com
           echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > "$HOME/.npmrc"
           npm view "$pkg" versions --json --registry=$npmjs | node -e 'for (const v of JSON.parse(require("fs").readFileSync(0))) console.log(v)' > npm-versions
-          (npm view "$pkg" versions --json --registry=$github 2>/dev/null || echo '[]') | node -e 'const v = JSON.parse(require("fs").readFileSync(0) || "[]"); for (const x of [].concat(v)) console.log(x)' > github-versions
+          # Before the first copy the package doesn't exist there (npm prints an error object instead).
+          if ! existing=$(npm view "$pkg" versions --json --registry=$github 2>/dev/null); then existing='[]'; fi
+          echo "$existing" | node -e 'for (const x of [].concat(JSON.parse(require("fs").readFileSync(0)))) console.log(x)' > github-versions
           mkdir -p tarballs
           for version in $(grep -vxF -f github-versions npm-versions || true); do
             echo "Copying $version"
